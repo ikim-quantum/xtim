@@ -1,0 +1,26 @@
+[workspace]
+
+[package]
+name = "xtim-py"
+version = "5.0.0"
+edition = "2021"
+description = "Python bindings for xtim (xdem 3 compiler, sampler, causal simulator, and sparse MWPM)."
+license = "MIT"
+repository = "https://github.com/ikim-quantum/xtim"
+publish = false
+
+[lib]
+name = "_xtim"
+crate-type = ["cdylib"]
+
+[dependencies]
+xtim-rs = { path = "../.." }
+pyo3 = { version = "0.30", features = ["extension-module"] }
+numpy = "0.30"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+overflow-checks = true

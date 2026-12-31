@@ -1,0 +1,51 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "xtim"
+dynamic = ["version"]
+description = "Fast, exact extended detector error model (xdem 3) compiler and sampler for noisy Clifford+T/CS/CCZ/CH circuits."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "The xtim Authors" }]
+keywords = ["stim", "quantum-error-correction", "magic-state", "stabilizer", "xdem", "simulation"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "License :: OSI Approved :: MIT License",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+]
+dependencies = ["numpy>=1.26"]
+
+[project.urls]
+Repository = "https://github.com/ikim-quantum/xtim"
+Releases = "https://github.com/ikim-quantum/xtim/releases"
+
+[project.optional-dependencies]
+decode = ["stim>=1.13", "pymatching>=2.0"]
+dev = ["pytest>=8", "stim>=1.13"]
+
+[tool.maturin]
+manifest-path = "crates/xtim-py/Cargo.toml"
+python-source = "python"
+module-name = "xtim._xtim"
+features = ["pyo3/extension-module"]
+exclude = [
+    ".github/**",
+    ".pytest_cache/**",
+    "CITATION.cff",
+    "benchmarks/**",
+    "docs/**",
+    "examples/**",
+    "tests/**",
+    "tests_py/**",
+]

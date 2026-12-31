@@ -1,0 +1,158 @@
+name: wheels
+
+# Pure-Rust + PyO3 wheels (Linux x86_64 manylinux_2_28, macOS arm64; CPython 3.11-3.14)
+# and sdist, built via PyO3/maturin-action and tested before publishing.
+#   workflow_dispatch -> publish to TestPyPI (environment `testpypi`)
+#   release published -> publish to PyPI (environment `pypi`)
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: wheels linux x86_64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: PyO3/maturin-action@v1
+        with:
+          target: x86_64
+          args: --release --out dist -i python3.11 python3.12 python3.13 python3.14
+          sccache: true
+          manylinux: 2_28
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-linux-x86_64
+          path: dist/*.whl
+
+  macos:
+    name: wheels macos arm64
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.11
+            3.12
+            3.13
+            3.14
+      - uses: PyO3/maturin-action@v1
+        with:
+          target: aarch64-apple-darwin
+          args: --release --out dist -i python3.11 python3.12 python3.13 python3.14
+          sccache: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-macos-arm64
+          path: dist/*.whl
+
+  sdist:
+    name: sdist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdist
+          path: dist/*.tar.gz
+
+  test-wheels:
+    name: test ${{ matrix.os }} py${{ matrix.py }}
+    needs: [linux, macos]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+        py: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.py }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Install wheel and run pytest from neutral cwd
+        run: |
+          python -m pip install numpy pytest
+          python -m pip install --no-deps --no-index --find-links dist xtim
+          cd /tmp && python -P -m pytest "$GITHUB_WORKSPACE/tests_py"
+
+  test-sdist:
+    name: test sdist build
+    needs: [sdist]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdist
+          path: dist
+      - name: Build and test from sdist
+        run: |
+          python -m pip install pytest numpy dist/*.tar.gz
+          cd /tmp && python -P -m pytest "$GITHUB_WORKSPACE/tests_py"
+
+  publish-testpypi:
+    name: publish to TestPyPI
+    needs: [test-wheels, test-sdist]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/xtim
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+
+  publish-pypi:
+    name: publish to PyPI
+    needs: [test-wheels, test-sdist]
+    if: github.event_name == 'release' && github.event.action == 'published'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/xtim
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Check release tag matches version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          v="${TAG#v}"
+          ls dist
+          for f in dist/*; do
+            case "$(basename "$f")" in
+              xtim-"$v"-*.whl|xtim-"$v".tar.gz) ;;
+              *) echo "::error::$f does not carry version $v (release tag $TAG)"; exit 1;;
+            esac
+          done
+      - uses: pypa/gh-action-pypi-publish@release/v1

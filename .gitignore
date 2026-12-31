@@ -1,0 +1,13 @@
+target/
+__pycache__/
+*.pyc
+*.pyo
+*.so
+*.dylib
+dist/
+.venv/
+.pytest_cache/
+*.xdem.tmp
+*.xdem3.tmp
+*.xdem3b.tmp
+.DS_Store

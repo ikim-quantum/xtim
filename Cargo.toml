@@ -1,0 +1,35 @@
+[workspace]
+members = ["."]
+resolver = "2"
+
+[package]
+name = "xtim-rs"
+version = "5.0.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Fast, zero-dependency Rust compiler and sampler for extended detector error models (xdem 3)."
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/ikim-quantum/xtim"
+keywords = ["quantum", "qec", "stim", "xdem", "stabilizer"]
+categories = ["science", "simulation"]
+include = ["src/**", "Cargo.toml", "README.md", "LICENSE"]
+
+[lib]
+name = "xtim_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "xtim-xdem"
+path = "src/bin/xtim_xdem.rs"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+[profile.bench]
+opt-level = 3
+lto = "fat"
+codegen-units = 1

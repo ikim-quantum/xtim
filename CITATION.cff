@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use xtim in your research, please cite the paper below."
+type: software
+title: "xtim"
+authors:
+  - family-names: "Kim"
+    given-names: "Isaac H."
+version: "5.0.0"
+date-released: "2026-12-30"
+repository-code: "https://github.com/ikim-quantum/xtim"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Extended detector error model"
+  authors:
+    - family-names: "Kim"
+      given-names: "Isaac H."
+  year: 2026
+  identifiers:
+    - type: other
+      value: "arXiv:2612.09313"
+      description: "arXiv preprint"
+  url: "https://arxiv.org/abs/2612.09313"
